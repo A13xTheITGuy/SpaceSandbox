@@ -18,6 +18,8 @@ public class CelestialBehaviour : MonoBehaviour
     [SerializeField] private bool autoComputeG = true;
     [Tooltip("Simulated days that pass in one second of game time (1 = one day per second, so a year takes ~365 s).")]
     [SerializeField] private float simulatedDaysPerSecond = 1f;
+    public float SimulatedDaysPerSecond => simulatedDaysPerSecond;
+
     [Tooltip("Physics step in seconds. Smaller = more accurate orbits, more CPU. Unity default is 0.02.")]
     [SerializeField] private float fixedTimeStep = 0.01f;
     [Tooltip("Manual value, or the computed value when auto compute is on (read-only in practice).")]
@@ -60,6 +62,8 @@ public class CelestialBehaviour : MonoBehaviour
         }
 
         InitialVelocity();
+        if (GetComponent<CreareCorpuri>() == null)
+            gameObject.AddComponent<CreareCorpuri>();
     }
 
     // G_sim = GM_earth * T^2 / L^3, with L = km per distance unit and T = simulated seconds per game second.
@@ -84,6 +88,29 @@ public class CelestialBehaviour : MonoBehaviour
         Debug.Log($" | DEBUGGING | Computed G = {G}");
     }
 
+    public void RegisterBody(GameObject celestial)
+    {
+        if (celestial == null)
+            throw new System.ArgumentNullException(nameof(celestial));
+
+        for (int i = 0; i < celestials.Length; i++)
+            if (celestials[i] == celestial)
+                return;
+
+        int newCount = celestials.Length + 1;
+        System.Array.Resize(ref celestials, newCount);
+        System.Array.Resize(ref celestialRigidbodies, newCount);
+        System.Array.Resize(ref celestialTransforms, newCount);
+
+        celestials[newCount - 1] = celestial;
+        celestialRigidbodies[newCount - 1] = celestial.GetComponent<Rigidbody>();
+        celestialTransforms[newCount - 1] = celestial.transform;
+
+        tree = null;
+        positions = null;
+        masses = null;
+    }
+
     void FixedUpdate()
     {
         bool useBarnesHut = gravityMode == GravityMode.BarnesHut ||
@@ -98,7 +125,7 @@ public class CelestialBehaviour : MonoBehaviour
     void GravityBarnesHut()
     {
         int count = celestials.Length;
-        if (tree == null)
+        if (tree == null || positions == null || positions.Length != count)
         {
             tree = new BarnesHutTree();
             positions = new Vector3[count];

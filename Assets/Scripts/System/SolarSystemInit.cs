@@ -26,6 +26,18 @@ public class SolarSystemInit : MonoBehaviour
     [SerializeField] private GameObject earthObject;
     [SerializeField] private GameObject moonObject;
 
+    public GameObject SunObject => sunObject;
+    public float KmPerRadiusUnit => kmPerRadiusUnit;
+
+    public GameObject GetBody(string bodyName)
+    {
+        foreach (CelestialData data in celestials)
+            if (data.name == bodyName)
+                return data.gameObject;
+
+        return null;
+    }
+
     [System.Serializable]
     public class CelestialData
     {
@@ -105,7 +117,7 @@ public class SolarSystemInit : MonoBehaviour
             if (body == null)
                 body = obj.gameObject.AddComponent<CelestialBody>();
             // Default Unity sphere has diameter 1, so world radius = scale / 2.
-            body.Setup(obj.name, scale * 0.5f);
+            body.Setup(obj.name, scale * 0.5f, obj.massRelativeToEarth, obj.radiusKm, obj.parentName, obj.isSun);
 
             if(obj.isSun)
                 obj.gameObject.transform.position = Vector3.zero;   

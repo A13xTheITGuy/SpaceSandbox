@@ -7,7 +7,9 @@ public class PlayPauseUI : MonoBehaviour
     [SerializeField] private Button playPauseButton;
     [SerializeField] private TMP_Text label;
 
-    private bool isPaused;
+    private static PlayPauseUI buttonHandler;
+    private VitezaSimularii simulationSpeed;
+    private bool displayedPaused;
 
     void Awake()
     {
@@ -15,43 +17,64 @@ public class PlayPauseUI : MonoBehaviour
             playPauseButton = GameObject.FindGameObjectWithTag("PlayPauseButton")?.GetComponent<Button>();
         if (label == null && playPauseButton != null)
             label = playPauseButton.GetComponentInChildren<TMP_Text>();
+
+        Canvas canvas = FindObjectOfType<Canvas>();
+        GameObject host = canvas != null ? canvas.gameObject :
+            (playPauseButton != null ? playPauseButton.gameObject : gameObject);
+        simulationSpeed = VitezaSimularii.EnsureInstance(host);
     }
 
     void OnEnable()
     {
-        if (playPauseButton != null)
-            playPauseButton.onClick.AddListener(Toggle);
-
+        RegisterButtonHandler();
         Apply();
     }
 
     void OnDisable()
     {
+        if (buttonHandler != this)
+            return;
+
         if (playPauseButton != null)
             playPauseButton.onClick.RemoveListener(Toggle);
+        buttonHandler = null;
 
-        // Do not leave the simulation paused.
-        Time.timeScale = 1f;
+        PlayPauseUI[] controls = FindObjectsOfType<PlayPauseUI>();
+        foreach (PlayPauseUI control in controls)
+        {
+            if (control != this && control.isActiveAndEnabled)
+            {
+                control.RegisterButtonHandler();
+                break;
+            }
+        }
+    }
+
+    void RegisterButtonHandler()
+    {
+        if (buttonHandler != null || playPauseButton == null)
+            return;
+
+        buttonHandler = this;
+        playPauseButton.onClick.AddListener(Toggle);
     }
 
     void Toggle()
     {
-        isPaused = !isPaused;
+        simulationSpeed.TogglePause();
         Apply();
     }
 
     void Apply()
     {
-        Time.timeScale = isPaused ? 0f : 1f;
-
-        // The button shows the action it will perform.
+        displayedPaused = simulationSpeed != null && simulationSpeed.IsPaused;
         if (label != null)
-            label.text = isPaused ? "Play" : "Pause";
+            label.text = displayedPaused ? "Play" : "Pause";
     }
+
     void Update()
     {
-        // If the user presses the space bar, toggle play/pause.
-        if (Input.GetKeyDown(KeyCode.Space))
-            Toggle();
+        if (simulationSpeed != null && displayedPaused != simulationSpeed.IsPaused)
+            Apply();
     }
 }

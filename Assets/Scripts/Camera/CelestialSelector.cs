@@ -22,6 +22,9 @@ public class CelestialSelector : MonoBehaviour
             SelectedObj_label = GameObject.FindGameObjectWithTag("SelectedObj_label")?.GetComponent<TextMeshProUGUI>();
         if (targetCamera == null)
             targetCamera = Camera.main;
+
+        if (GetComponent<PanouInformatii>() == null)
+            gameObject.AddComponent<PanouInformatii>();
     }
 
     void Update()
@@ -41,10 +44,12 @@ public class CelestialSelector : MonoBehaviour
         if (!mouse.leftButton.wasPressedThisFrame || mouse.rightButton.isPressed)
             return;
 
-        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+        Vector2 pointerPosition = mouse.position.ReadValue();
+        if ((EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) ||
+            CreareCorpuri.IsPointerOverPanel(pointerPosition))
             return;
 
-        Ray ray = targetCamera.ScreenPointToRay(mouse.position.ReadValue());
+        Ray ray = targetCamera.ScreenPointToRay(pointerPosition);
         if (Physics.Raycast(ray, out RaycastHit hit, maxDistance, selectableLayers))
         {
             CelestialBody body = hit.collider.GetComponentInParent<CelestialBody>();
